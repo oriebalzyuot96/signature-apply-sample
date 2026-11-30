@@ -1,0 +1,637 @@
+<a class="skip-link" href="#document">{{ store.t('skipToDocument') }}</a>
+
+<header class="top">
+  <div class="top__titles">
+    <h1 class="top__title">{{ store.t('appTitle') }}</h1>
+    <p class="top__subtitle">{{ store.t('appSubtitle') }}</p>
+  </div>
+  <div class="top__prefs">
+    <div class="segmented" role="group" [attr.aria-label]="store.t('language')">
+      <button
+        type="button"
+        class="segmented__item"
+        [attr.aria-pressed]="store.lang() === 'en'"
+        (click)="setLang('en')"
+        lang="en"
+      >
+        English
+      </button>
+      <button
+        type="button"
+        class="segmented__item"
+        [attr.aria-pressed]="store.lang() === 'ar'"
+        (click)="setLang('ar')"
+        lang="ar"
+      >
+        العربية
+      </button>
+    </div>
+    <div class="segmented" role="group" [attr.aria-label]="store.t('theme')">
+      <button
+        type="button"
+        class="segmented__item"
+        [attr.aria-pressed]="store.theme() === 'light'"
+        (click)="setTheme('light')"
+      >
+        {{ store.t('themeLight') }}
+      </button>
+      <button
+        type="button"
+        class="segmented__item"
+        [attr.aria-pressed]="store.theme() === 'dark'"
+        (click)="setTheme('dark')"
+      >
+        {{ store.t('themeDark') }}
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="scenario" [attr.aria-label]="store.t('settings')">
+  <fieldset class="scenario__group">
+    <legend class="scenario__legend">{{ store.t('cases') }}</legend>
+    <div class="case-grid">
+      @for (c of cases; track c.key; let index = $index) {
+        <label class="case" [class.case--active]="store.caseKey() === c.key">
+          <input
+            type="radio"
+            name="case"
+            class="case__input"
+            [checked]="store.caseKey() === c.key"
+            (change)="setCase(c.saved, c.force)"
+          />
+          <span class="case__number" aria-hidden="true">{{ index + 1 }}</span>
+          <span class="case__text">{{ store.t(c.key) }}</span>
+        </label>
+      }
+    </div>
+    <div class="purpose" role="note">
+      <strong class="purpose__title">{{
+        store.t(store.forceApply() ? 'purposeOnTitle' : 'purposeOffTitle')
+      }}</strong>
+      <p class="purpose__text">
+        {{ store.t(store.forceApply() ? 'purposeOn' : 'purposeOff') }}
+      </p>
+      <p class="purpose__text purpose__text--muted">
+        {{ store.t(store.forceApply() ? 'purposeOnWhen' : 'purposeOffWhen') }}
+      </p>
+    </div>
+  </fieldset>
+
+  <fieldset class="scenario__group">
+    <legend class="scenario__legend">{{ store.t('variant') }}</legend>
+    <div class="segmented">
+      <label class="segmented__item" [class.segmented__item--on]="!store.enhanced()">
+        <input
+          type="radio"
+          name="variant"
+          class="case__input"
+          [checked]="!store.enhanced()"
+          (change)="setVariant('baseline')"
+        />
+        {{ store.t('variantBaseline') }}
+      </label>
+      <label class="segmented__item" [class.segmented__item--on]="store.enhanced()">
+        <input
+          type="radio"
+          name="variant"
+          class="case__input"
+          [checked]="store.enhanced()"
+          (change)="setVariant('enhanced')"
+        />
+        {{ store.t('variantEnhanced') }}
+      </label>
+    </div>
+    <p class="scenario__note">
+      {{ store.t(store.enhanced() ? 'legendEnhanced' : 'legendBaseline') }}
+    </p>
+    <label class="check scenario__check">
+      <input
+        type="checkbox"
+        [checked]="store.movable()"
+        (change)="store.movable.set($any($event.target).checked)"
+      />
+      <span>{{ store.t('movable') }}</span>
+    </label>
+    @if (store.movable()) {
+      <p class="scenario__note">{{ movableNote() }}</p>
+    }
+    <label class="check scenario__check">
+      <input
+        type="checkbox"
+        [checked]="store.autoAdvance()"
+        (change)="store.autoAdvance.set($any($event.target).checked)"
+      />
+      <span>{{ store.t('autoAdvance') }}</span>
+    </label>
+  </fieldset>
+
+  @if (store.enhanced() && !store.forceApply()) {
+    <fieldset class="scenario__group scenario__group--wide">
+      <legend class="scenario__legend">{{ store.t('ideasTitle') }}</legend>
+      <div class="idea-grid">
+        @for (idea of ideas; track idea.id; let index = $index) {
+          <label class="case case--idea" [class.case--active]="store.offIdea() === idea.id">
+            <input
+              type="radio"
+              name="idea"
+              class="case__input"
+              [checked]="store.offIdea() === idea.id"
+              (change)="setIdea(idea.id)"
+            />
+            <span class="case__number" aria-hidden="true">{{ 'ABCDEFGH'[index] }}</span>
+            <span class="case__text">
+              <strong>{{ store.t(idea.title) }}</strong>
+              <span class="case__note">{{ store.t(idea.note) }}</span>
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+  }
+</section>
+
+<div
+  class="bar"
+  role="region"
+  [attr.aria-label]="store.t('progress', { done: done(), total: store.total() })"
+>
+  <div class="bar__progress">
+    <p class="bar__count">
+      <strong>{{
+        store.left() > 0 ? store.t('left', { n: store.left() }) : store.t('leftNone')
+      }}</strong>
+      <span class="bar__detail">{{
+        store.t('progress', { done: done(), total: store.total() })
+      }}</span>
+    </p>
+    @if (store.enhanced()) {
+      <progress
+        class="bar__meter"
+        [value]="done()"
+        [max]="store.total()"
+        [attr.aria-label]="store.t('progress', { done: done(), total: store.total() })"
+      ></progress>
+      <p class="bar__kinds">
+        <span>{{ store.t('signaturesLeft', { n: store.signaturesLeft() }) }}</span>
+        <span>{{ store.t('initialsLeft', { n: store.initialsLeft() }) }}</span>
+      </p>
+    }
+  </div>
+  <div class="bar__actions">
+    <form class="jump" (submit)="goToPage($event, pageInput)">
+      <label class="jump__label" for="page-input">{{ store.t('goToPage') }}</label>
+      <input
+        #pageInput
+        id="page-input"
+        class="text-input jump__input"
+        type="number"
+        min="1"
+        [max]="pageCount"
+        value="1"
+        inputmode="numeric"
+      />
+      <button type="submit" class="btn">{{ store.t('go') }}</button>
+    </form>
+    <button
+      type="button"
+      class="btn"
+      (click)="next()"
+      [disabled]="store.left() === 0 || store.finished()"
+    >
+      {{ store.t('nextField') }}
+    </button>
+    <button type="button" class="btn" (click)="restart()">{{ store.t('restart') }}</button>
+    <button
+      type="button"
+      class="btn btn--primary"
+      (click)="store.finish()"
+      [disabled]="store.left() > 0 || store.finished()"
+      [attr.title]="store.left() > 0 ? store.t('finishDisabledHint') : null"
+    >
+      {{ store.t('finish') }}
+    </button>
+  </div>
+</div>
+
+@if (store.showBanner()) {
+  <section class="banner" aria-labelledby="banner-title">
+    <div class="banner__preview">
+      <div class="paper-box paper-box--small">
+        <app-signature-view [value]="store.saved()?.signature ?? null" />
+      </div>
+      <div class="paper-box paper-box--initial">
+        <app-signature-view [value]="store.saved()?.initial ?? null" />
+      </div>
+    </div>
+    <div class="banner__text">
+      <h2 id="banner-title" class="banner__title">{{ store.t('bannerTitle') }}</h2>
+      <p class="banner__body">
+        {{
+          store.forceApply()
+            ? store.t('bannerBodyForce', { s: store.signatureCount(), i: store.initialCount() })
+            : store.t('bannerBodyNoForce')
+        }}
+      </p>
+    </div>
+    <div class="banner__actions">
+      <button type="button" class="btn btn--primary" (click)="store.useSaved()">
+        {{
+          store.forceApply() ? store.t('bannerUseAll', { n: store.total() }) : store.t('bannerUse')
+        }}
+      </button>
+      <button type="button" class="btn" (click)="store.changeSaved()">
+        {{ store.t('bannerChange') }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (store.finished()) {
+  <section class="banner banner--done" role="status">
+    <span class="icon icon--check" aria-hidden="true"></span>
+    <div class="banner__text">
+      <h2 class="banner__title">{{ store.t('finishedTitle') }}</h2>
+      <p class="banner__body">{{ store.t('finishedBody') }}</p>
+    </div>
+    <div class="banner__actions">
+      <button type="button" class="btn" (click)="restart()">{{ store.t('signAgain') }}</button>
+    </div>
+  </section>
+}
+
+<main id="document" class="document" tabindex="-1">
+  <p class="document__summary">
+    {{ store.t('signer') }}: {{ store.signerName() }} ·
+    {{
+      store.t('fieldsSummary', {
+        pages: pageCount,
+        s: store.signatureCount(),
+        i: store.initialCount(),
+      })
+    }}
+  </p>
+
+  @for (page of pages(); track page.n) {
+    <article
+      class="page"
+      [class.page--tap]="store.guided() && store.offIdea() === 'tap'"
+      (click)="pageClick($event, page.n)"
+      [id]="'page-' + page.n"
+      [attr.aria-label]="store.t('page', { n: page.n, total: pageCount })"
+    >
+      <h2 class="page__title">{{ page.title }}</h2>
+      @for (paragraph of page.paragraphs; track $index) {
+        <p class="page__text">{{ paragraph }}</p>
+      }
+
+      @if (page.signatures.length) {
+        <div class="page__signatures">
+          @for (slot of page.signatures; track slot.id) {
+            <div class="sign-block">
+              <span class="sign-block__caption">{{ slot.caption }}</span>
+              <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: slot.id }" />
+            </div>
+          }
+        </div>
+      }
+
+      <footer class="page__footer">
+        <span class="page__number">{{ store.t('page', { n: page.n, total: pageCount }) }}</span>
+        <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: page.initialId }" />
+      </footer>
+    </article>
+  }
+</main>
+
+<ng-template #fieldTpl let-id>
+  @if (store.field(id); as f) {
+    <span
+      class="field-wrap"
+      [class.field-wrap--moved]="!!store.boxes()[id]"
+      [style.transform]="boxTransform(id)"
+    >
+      <button
+        type="button"
+        class="sign-field"
+        [style.inline-size.px]="store.boxes()[id]?.w"
+        [style.block-size.px]="store.boxes()[id]?.h"
+        [style.--signature-size]="signatureSize(id)"
+        [class.sign-field--initial]="f.kind === 'initial'"
+        [class.sign-field--filled]="!!f.value"
+        [class.sign-field--current]="store.guided() && store.current()?.id === id"
+        [id]="'field-' + id"
+        [attr.aria-label]="fieldLabel(id)"
+        [disabled]="store.finished()"
+        (click)="activate(id)"
+        (focus)="lastFieldId.set(id)"
+      >
+        @if (f.value) {
+          <app-signature-view [value]="f.value" />
+          @if (f.override) {
+            <span class="sign-field__badge">{{ store.t('overrideBadge') }}</span>
+          }
+        } @else {
+          <span class="icon icon--pen" aria-hidden="true"></span>
+          <span class="sign-field__prompt">
+            {{ store.t(f.kind === 'signature' ? 'clickToSign' : 'fieldInitial') }}
+          </span>
+        }
+      </button>
+      @if (store.movable() && !store.finished()) {
+        <button
+          type="button"
+          class="handle handle--move"
+          [attr.aria-label]="store.t('moveField')"
+          [attr.title]="store.t('moveField')"
+          (pointerdown)="handleDown($event, id, 'move')"
+          (pointermove)="handleMove($event)"
+          (pointerup)="handleUp()"
+          (pointercancel)="handleUp()"
+          (keydown)="handleKey($event, id, 'move')"
+        >
+          <span class="icon icon--move" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          class="handle handle--resize"
+          [attr.aria-label]="store.t('resizeField')"
+          [attr.title]="store.t('resizeField')"
+          (pointerdown)="handleDown($event, id, 'resize')"
+          (pointermove)="handleMove($event)"
+          (pointerup)="handleUp()"
+          (pointercancel)="handleUp()"
+          (keydown)="handleKey($event, id, 'resize')"
+        >
+          <span class="icon icon--resize" aria-hidden="true"></span>
+        </button>
+      }
+    </span>
+  }
+</ng-template>
+
+<dialog
+  #actions
+  class="dialog dialog--narrow"
+  aria-labelledby="actions-title"
+  (close)="closeActions()"
+>
+  @if (actionField(); as f) {
+    <div class="dialog__body">
+      <h2 id="actions-title" class="dialog__title">
+        {{ store.t(f.kind === 'signature' ? 'fieldSignature' : 'fieldInitial') }}
+        · {{ store.t('page', { n: f.page, total: pageCount }) }}
+      </h2>
+      <div class="paper-box paper-box--small">
+        <app-signature-view [value]="f.value" />
+      </div>
+      <div class="menu">
+        <button type="button" class="btn menu__item" (click)="store.changeHereOnly(f.id)">
+          {{ store.t('actChangeHere') }}
+        </button>
+        @if (store.forceApply()) {
+          <button type="button" class="btn menu__item" (click)="store.changeAll(f.id)">
+            {{ store.t('actChangeAll', { n: changeAllCount(f.id) }) }}
+          </button>
+        }
+        @if (store.boxes()[f.id]) {
+          <button type="button" class="btn menu__item" (click)="store.resetBox(f.id)">
+            {{ store.t('actResetBox') }}
+          </button>
+        }
+        <button type="button" class="btn menu__item" (click)="store.removeFrom(f.id)">
+          {{ store.t('actRemove') }}
+        </button>
+        <button type="button" class="btn btn--quiet menu__item" (click)="closeActions()">
+          {{ store.t('close') }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
+
+<app-adopt-dialog />
+
+<div class="bottom-stack">
+  <div class="toast-region" aria-live="polite" aria-atomic="true">
+    @if (store.toast(); as toast) {
+      <div class="toast">
+        <span class="toast__text">{{ toast.text }}</span>
+        @if (toast.sizeAllFor; as sizeId) {
+          <button type="button" class="btn btn--on-dark" (click)="store.applySizeToAll(sizeId)">
+            {{ store.t('sizeApplyAll', { n: sizeAllCount(sizeId) }) }}
+          </button>
+        }
+        @if (toast.canUndo) {
+          <button type="button" class="btn btn--on-dark" (click)="store.undo()">
+            <span class="icon icon--undo" aria-hidden="true"></span>
+            {{ store.t('undo') }}
+          </button>
+        }
+        <button type="button" class="btn btn--on-dark btn--quiet" (click)="store.dismissToast()">
+          {{ store.t('dismiss') }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (store.guided()) {
+    <section class="dock" [attr.aria-label]="store.t('dockTitle')">
+      @switch (store.offIdea()) {
+        @case ('pick') {
+          <div class="dock__text">
+            <strong class="dock__label">{{ store.t('pickTitle') }}</strong>
+            <span class="dock__hint">{{ store.t('pickHint') }}</span>
+          </div>
+          <div class="strip" role="group" [attr.aria-label]="store.t('pickTitle')">
+            @for (page of pageNumbers; track page) {
+              <button
+                type="button"
+                class="strip__chip"
+                [class.strip__chip--done]="!store.leftByPage().has(page)"
+                [class.strip__chip--picked]="store.pickedPages().has(page)"
+                [attr.aria-pressed]="store.pickedPages().has(page)"
+                [attr.aria-label]="chipLabel(page)"
+                [disabled]="!store.leftByPage().has(page)"
+                (pointerdown)="chipDown($event, page)"
+                (pointerenter)="chipEnter($event, page)"
+                (click)="chipClick($event, page)"
+              >
+                {{ page }}
+              </button>
+            }
+          </div>
+          <div class="dock__actions">
+            <button
+              type="button"
+              class="btn"
+              (click)="store.clearPicked()"
+              [disabled]="store.pickedPages().size === 0"
+            >
+              {{ store.t('pickClear') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--primary dock__sign"
+              (click)="store.signPicked()"
+              [disabled]="store.pickedFieldCount() === 0"
+            >
+              <span class="icon icon--pen" aria-hidden="true"></span>
+              {{
+                store.t('pickSign', {
+                  pages: store.pickedPages().size,
+                  n: store.pickedFieldCount(),
+                })
+              }}
+            </button>
+          </div>
+        }
+        @case ('slide') {
+          <div class="dock__text">
+            <strong class="dock__label" id="slide-label">{{ pageDockLabel() }}</strong>
+            <span class="dock__hint">{{ store.t('slideHint') }}</span>
+          </div>
+          <div class="dock__actions dock__actions--grow">
+            <button type="button" class="btn" (click)="store.skipCurrent()">
+              {{ store.t('skip') }}
+            </button>
+            @if (store.currentReady()) {
+              <input
+                #slider
+                type="range"
+                class="slide"
+                min="0"
+                max="100"
+                step="5"
+                value="0"
+                aria-labelledby="slide-label"
+                [attr.aria-valuetext]="store.t('slideHint')"
+                (input)="slideInput(slider)"
+                (change)="slideRelease(slider)"
+              />
+            } @else {
+              <button
+                type="button"
+                class="btn btn--primary dock__sign"
+                (click)="store.signCurrent()"
+              >
+                <span class="icon icon--pen" aria-hidden="true"></span>
+                {{ dockAction() }}
+              </button>
+            }
+          </div>
+        }
+        @case ('tap') {
+          <div class="dock__text">
+            <strong class="dock__label">{{ store.t('tapTitle') }}</strong>
+            <span class="dock__hint">{{ store.t('tapHint') }}</span>
+          </div>
+          <div class="dock__actions">
+            @if (!store.currentReady()) {
+              <button
+                type="button"
+                class="btn btn--primary dock__sign"
+                (click)="store.ensureAdopted()"
+              >
+                <span class="icon icon--pen" aria-hidden="true"></span>
+                {{ dockAction() }}
+              </button>
+            } @else {
+              <button type="button" class="btn" (click)="next()">{{ store.t('nextField') }}</button>
+            }
+          </div>
+        }
+        @case ('read') {
+          <div class="dock__text">
+            <strong class="dock__label">{{
+              store.t(readArmed() ? 'readOnTitle' : 'readOffTitle')
+            }}</strong>
+            <span class="dock__hint">{{ store.t('readHint') }}</span>
+          </div>
+          <div class="dock__actions">
+            <button
+              type="button"
+              class="btn btn--primary dock__sign"
+              [attr.aria-pressed]="readArmed()"
+              (click)="toggleRead()"
+            >
+              @if (readArmed()) {
+                {{ store.t('readStop') }}
+              } @else {
+                <span class="icon icon--pen" aria-hidden="true"></span>
+                {{ store.t('readStart') }}
+              }
+            </button>
+          </div>
+        }
+        @case ('auto') {
+          <div class="dock__text">
+            <strong class="dock__label">{{ dockLabel() }}</strong>
+            <span class="dock__hint">{{ store.t('autoHint') }}</span>
+          </div>
+          <div class="dock__actions">
+            <button
+              type="button"
+              class="btn"
+              (click)="store.skipCurrent()"
+              [disabled]="autoRunning()"
+            >
+              {{ store.t('skip') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--primary dock__sign"
+              [attr.aria-pressed]="autoRunning()"
+              (click)="toggleAuto()"
+            >
+              @if (autoRunning()) {
+                {{ store.t('autoPause') }}
+              } @else {
+                <span class="icon icon--pen" aria-hidden="true"></span>
+                {{ store.currentReady() ? store.t('autoStart') : dockAction() }}
+              }
+            </button>
+          </div>
+        }
+        @default {
+          <div class="dock__text">
+            <strong class="dock__label">{{
+              store.offIdea() === 'page'
+                ? pageDockLabel()
+                : store.offIdea() === 'section'
+                  ? sectionDockLabel()
+                  : dockLabel()
+            }}</strong>
+            <span class="dock__hint">{{
+              store.t(
+                store.offIdea() === 'page'
+                  ? 'holdHintPage'
+                  : store.offIdea() === 'section'
+                    ? 'holdHintSection'
+                    : 'holdHint'
+              )
+            }}</span>
+          </div>
+          <div class="dock__actions">
+            <button type="button" class="btn" (click)="store.skipCurrent()">
+              {{ store.t('skip') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--primary dock__sign"
+              (pointerdown)="holdStart($event)"
+              (pointerup)="holdEnd()"
+              (pointerleave)="holdEnd()"
+              (pointercancel)="holdEnd()"
+              (contextmenu)="$event.preventDefault()"
+              (click)="dockClick($event)"
+            >
+              <span class="icon icon--pen" aria-hidden="true"></span>
+              {{ dockAction() }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,143 @@
+<dialog #dialog class="dialog" aria-labelledby="adopt-title" (close)="onClose()">
+  @if (state(); as s) {
+    <form class="dialog__body" (submit)="confirm($event)">
+      <h2 id="adopt-title" class="dialog__title">
+        {{ store.t(s.kind === 'signature' ? 'adoptTitleSignature' : 'adoptTitleInitial') }}
+      </h2>
+
+      <div
+        class="tabs"
+        role="tablist"
+        [attr.aria-labelledby]="'adopt-title'"
+        (keydown)="onTabKey($event)"
+      >
+        @for (item of tabs(); track item) {
+          <button
+            type="button"
+            role="tab"
+            class="tabs__tab"
+            [id]="'tab-' + item"
+            [attr.aria-selected]="tab() === item"
+            [attr.aria-controls]="'panel-' + item"
+            [attr.tabindex]="tab() === item ? 0 : -1"
+            (click)="tab.set(item)"
+          >
+            {{ tabLabel(item) }}
+          </button>
+        }
+      </div>
+
+      <div
+        class="panel"
+        role="tabpanel"
+        [id]="'panel-' + tab()"
+        [attr.aria-labelledby]="'tab-' + tab()"
+      >
+        @switch (tab()) {
+          @case ('saved') {
+            <div class="paper-box">
+              <app-signature-view [value]="savedValue()" [alt]="tabLabel('saved')" />
+            </div>
+          }
+          @case ('type') {
+            <label class="field-label" for="typed-input">
+              {{ store.t(s.kind === 'signature' ? 'typeLabelSignature' : 'typeLabelInitial') }}
+            </label>
+            <input
+              id="typed-input"
+              class="text-input"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="s.kind === 'signature' ? 60 : 6"
+              [value]="typed()"
+              (input)="typed.set($any($event.target).value)"
+            />
+            <div class="paper-box" aria-hidden="true">
+              <app-signature-view [value]="value()" />
+            </div>
+            @if (suggestedInitials(); as initials) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="alsoInitials()"
+                  (change)="alsoInitials.set($any($event.target).checked)"
+                />
+                <span>{{
+                  store.forceApply()
+                    ? store.t('alsoInitialsAll', { v: initials, n: store.initialCount() })
+                    : store.t('alsoInitials', { v: initials })
+                }}</span>
+              </label>
+            }
+          }
+          @case ('upload') {
+            <label class="field-label" for="upload-input">{{ store.t('uploadLabel') }}</label>
+            <input
+              id="upload-input"
+              class="file-input"
+              type="file"
+              accept="image/png,image/jpeg"
+              (change)="onFile($event)"
+            />
+            @if (uploadError(); as error) {
+              <p class="error" role="alert">{{ error }}</p>
+            }
+            <div class="paper-box">
+              <app-signature-view [value]="value()" [alt]="store.t('preview')" />
+            </div>
+          }
+        }
+
+        <!-- The pad stays in the DOM so a drawing survives a look at another tab. -->
+        <div [hidden]="tab() !== 'draw'">
+          <p class="hint" id="draw-hint">{{ store.t('drawHint') }}</p>
+          <canvas
+            #pad
+            class="pad"
+            width="560"
+            height="180"
+            role="img"
+            aria-describedby="draw-hint draw-keyboard-hint"
+            [attr.aria-label]="tabLabel('draw')"
+            (pointerdown)="startStroke($event)"
+            (pointermove)="moveStroke($event)"
+            (pointerup)="endStroke()"
+            (pointercancel)="endStroke()"
+          ></canvas>
+          <div class="pad__row">
+            <p class="hint" id="draw-keyboard-hint">{{ store.t('drawKeyboardHint') }}</p>
+            <button
+              type="button"
+              class="btn btn--quiet"
+              (click)="clearPad()"
+              [disabled]="!hasInk()"
+            >
+              {{ store.t('clear') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (store.enhanced()) {
+        <p class="scope" role="status">{{ scopeText() }}</p>
+        @if (tab() !== 'saved' && s.scope !== 'override') {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="keepOnFile()"
+              (change)="keepOnFile.set($any($event.target).checked)"
+            />
+            <span>{{ store.t('saveForNext') }}</span>
+          </label>
+        }
+      }
+
+      <div class="dialog__actions">
+        <button type="button" class="btn" (click)="cancel()">{{ store.t('cancel') }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!value()">
+          {{ confirmLabel() }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

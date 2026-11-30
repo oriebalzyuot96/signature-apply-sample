@@ -203,13 +203,13 @@ Angular 21, standalone components, signals, zoneless. No runtime dependencies be
 
 ## Deploy to GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` tests, builds with the repository name as the
-base path, and publishes on every push to `main`.
+Live: https://oriebalzyuot96.github.io/signature-apply-sample/
 
-1. Push this repository to GitHub.
-2. In the repository: Settings, Pages, set **Source** to **GitHub Actions**.
-3. Push to `main` (or run the workflow by hand). The site appears at
-   `https://<user>.github.io/<repository>/`.
+The workflow in `.github/workflows/pages.yml` runs on every push to `main`: it tests, builds
+with the repository name as the base path, and pushes the built site to the `gh-pages` branch.
+
+One-time setup in the repository: Settings, Pages, **Source: Deploy from a branch**, branch
+`gh-pages`, folder `/ (root)`.
 
 To build by hand: `npx ng build --base-href "/<repository>/"`; the output is in
 `dist/signature-apply-sample/browser`.

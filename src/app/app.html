@@ -260,7 +260,7 @@
   </section>
 }
 
-<main id="document" class="document" tabindex="-1">
+<main id="document" class="document" [class.document--grid]="gridMode()" tabindex="-1">
   <p class="document__summary">
     {{ store.t('signer') }}: {{ store.signerName() }} ·
     {{
@@ -275,7 +275,9 @@
   @for (page of pages(); track page.n) {
     <article
       class="page"
-      [class.page--tap]="store.guided() && store.offIdea() === 'tap'"
+      [class.page--tap]="
+        store.guided() && (store.offIdea() === 'tap' || store.offIdea() === 'grid')
+      "
       (click)="pageClick($event, page.n)"
       [id]="'page-' + page.n"
       [attr.aria-label]="store.t('page', { n: page.n, total: pageCount })"
@@ -297,6 +299,17 @@
       }
 
       <footer class="page__footer">
+        @if (store.guided() && store.offIdea() === 'check') {
+          <label class="check page__accept">
+            <input
+              type="checkbox"
+              [checked]="!store.leftByPage().has(page.n)"
+              [disabled]="!store.leftByPage().has(page.n)"
+              (change)="acceptPage($event, page.n)"
+            />
+            <span>{{ store.t('acceptPage') }}</span>
+          </label>
+        }
         <span class="page__number">{{ store.t('page', { n: page.n, total: pageCount }) }}</span>
         <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: page.initialId }" />
       </footer>
@@ -368,6 +381,23 @@
       }
     </span>
   }
+</ng-template>
+
+<ng-template #passiveDock>
+  <div class="dock__text">
+    <strong class="dock__label">{{ store.t(store.offIdea() + 'Title') }}</strong>
+    <span class="dock__hint">{{ store.t(store.offIdea() + 'Hint') }}</span>
+  </div>
+  <div class="dock__actions">
+    @if (!store.currentReady()) {
+      <button type="button" class="btn btn--primary dock__sign" (click)="store.ensureAdopted()">
+        <span class="icon icon--pen" aria-hidden="true"></span>
+        {{ dockAction() }}
+      </button>
+    } @else {
+      <button type="button" class="btn" (click)="next()">{{ store.t('nextField') }}</button>
+    }
+  </div>
 </ng-template>
 
 <dialog
@@ -486,60 +516,14 @@
             </button>
           </div>
         }
-        @case ('slide') {
-          <div class="dock__text">
-            <strong class="dock__label" id="slide-label">{{ pageDockLabel() }}</strong>
-            <span class="dock__hint">{{ store.t('slideHint') }}</span>
-          </div>
-          <div class="dock__actions dock__actions--grow">
-            <button type="button" class="btn" (click)="store.skipCurrent()">
-              {{ store.t('skip') }}
-            </button>
-            @if (store.currentReady()) {
-              <input
-                #slider
-                type="range"
-                class="slide"
-                min="0"
-                max="100"
-                step="5"
-                value="0"
-                aria-labelledby="slide-label"
-                [attr.aria-valuetext]="store.t('slideHint')"
-                (input)="slideInput(slider)"
-                (change)="slideRelease(slider)"
-              />
-            } @else {
-              <button
-                type="button"
-                class="btn btn--primary dock__sign"
-                (click)="store.signCurrent()"
-              >
-                <span class="icon icon--pen" aria-hidden="true"></span>
-                {{ dockAction() }}
-              </button>
-            }
-          </div>
-        }
         @case ('tap') {
-          <div class="dock__text">
-            <strong class="dock__label">{{ store.t('tapTitle') }}</strong>
-            <span class="dock__hint">{{ store.t('tapHint') }}</span>
-          </div>
-          <div class="dock__actions">
-            @if (!store.currentReady()) {
-              <button
-                type="button"
-                class="btn btn--primary dock__sign"
-                (click)="store.ensureAdopted()"
-              >
-                <span class="icon icon--pen" aria-hidden="true"></span>
-                {{ dockAction() }}
-              </button>
-            } @else {
-              <button type="button" class="btn" (click)="next()">{{ store.t('nextField') }}</button>
-            }
-          </div>
+          <ng-container *ngTemplateOutlet="passiveDock" />
+        }
+        @case ('check') {
+          <ng-container *ngTemplateOutlet="passiveDock" />
+        }
+        @case ('grid') {
+          <ng-container *ngTemplateOutlet="passiveDock" />
         }
         @case ('read') {
           <div class="dock__text">
@@ -596,20 +580,10 @@
         @default {
           <div class="dock__text">
             <strong class="dock__label">{{
-              store.offIdea() === 'page'
-                ? pageDockLabel()
-                : store.offIdea() === 'section'
-                  ? sectionDockLabel()
-                  : dockLabel()
+              store.offIdea() === 'page' ? pageDockLabel() : dockLabel()
             }}</strong>
             <span class="dock__hint">{{
-              store.t(
-                store.offIdea() === 'page'
-                  ? 'holdHintPage'
-                  : store.offIdea() === 'section'
-                    ? 'holdHintSection'
-                    : 'holdHint'
-              )
+              store.t(store.offIdea() === 'page' ? 'holdHintPage' : 'holdHint')
             }}</span>
           </div>
           <div class="dock__actions">

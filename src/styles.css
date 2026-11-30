@@ -942,10 +942,57 @@ p {
   flex: 1 1 16rem;
   align-items: center;
 }
-.slide {
-  flex: 1 1 10rem;
-  min-inline-size: 8rem;
+
+/* ---- idea "check": accept box on each page ------------------------------ */
+.page__accept {
+  flex: 1 1 auto;
+  color: var(--color-paper-text);
+  font-weight: 600;
+}
+
+/* ---- idea "grid": many small pages per screen --------------------------- */
+.document--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  max-inline-size: none;
+}
+.document--grid .document__summary {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.document--grid .page {
+  gap: var(--space-2);
+  min-block-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  contain-intrinsic-size: auto 11rem;
+}
+.document--grid .page__title {
+  font-size: var(--font-size-sm);
+}
+.document--grid .page__text,
+.document--grid .sign-block__caption {
+  display: none;
+}
+.document--grid .page__signatures {
+  margin: 0;
+}
+.document--grid .sign-block,
+.document--grid .field-wrap {
+  inline-size: 100%;
+}
+.document--grid .sign-field {
+  inline-size: 100%;
   block-size: 2.5rem;
-  accent-color: var(--color-primary);
-  cursor: grab;
+  --signature-size: var(--font-size-initial);
+}
+.document--grid .page__footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}
+.document--grid .page__number {
+  font-size: var(--font-size-xs);
 }

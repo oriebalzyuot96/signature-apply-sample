@@ -30,21 +30,13 @@ export type Theme = 'light' | 'dark';
  * - page : one press signs the fields of one page
  * - auto : the fields are signed one after another until the signer pauses
  * - pick : the signer picks pages on a page strip and signs the picked ones
- * - section: one press signs a section of 20 pages
- * - slide: a slider is dragged to the end to sign one page (hard to do by accident)
+ * - check: a tick box on each page ("I accept this page") signs that page
+ * - grid : pages are shown small, many per screen, and a click signs a page
  * - tap  : a click anywhere on a page signs that page
  * - read : pages are signed as the signer scrolls through them
  */
-export type OffIdea = 'press' | 'page' | 'auto' | 'pick' | 'section' | 'slide' | 'tap' | 'read';
+export type OffIdea = 'press' | 'page' | 'auto' | 'pick' | 'check' | 'grid' | 'tap' | 'read';
 
-/** Pages per section for the idea "section". */
-export const SECTION_SIZE = 20;
-
-/** First and last page of the section that holds `page`. */
-export function sectionRange(page: number, pageCount = PAGE_COUNT): [number, number] {
-  const start = Math.floor((page - 1) / SECTION_SIZE) * SECTION_SIZE + 1;
-  return [start, Math.min(start + SECTION_SIZE - 1, pageCount)];
-}
 export type Adopted = Record<FieldKind, SignatureValue | null>;
 
 /** Why the adopt dialog is open, which decides how far the new value spreads. */
@@ -539,12 +531,8 @@ export class SigningStore {
         this.runCount++;
       }
     } else {
-      // The unit is a page, or a section of pages.
-      const pages = new Set<number>();
-      const [from, to] = idea === 'section' ? sectionRange(f.page) : [f.page, f.page];
-      for (let n = from; n <= to; n++) {
-        pages.add(n);
-      }
+      // The unit is the page: every empty field on it is signed together.
+      const pages = new Set([f.page]);
       if (!this.signPages(pages)) {
         return false;
       }

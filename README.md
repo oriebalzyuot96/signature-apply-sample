@@ -52,8 +52,8 @@ signature or initials always opens the dialog before anything is signed.
 | B | **Page by page** | One press signs everything on the current page (signature and initials), then moves to the next page. Hold to keep going. | 200 presses, or a hold of about half a minute | "I confirm this page" documents |
 | C | **Auto-run with pause** | Start once: fields are signed one after another on screen until the signer pauses or everything is done. | 1 press to start | Long standard contracts, hands-free |
 | D | **Pick pages** | A strip shows all 200 pages. The signer marks pages by clicking, dragging across or Shift-clicking a range, then signs the marked pages. Signed pages turn green. | A few drags | Signing in chunks, or leaving some pages for later |
-| E | **Section by section** | The document is cut into sections of 20 pages. One press signs a section and moves to the next. | 10 presses | Contracts with chapters or annexes |
-| F | **Slide to sign** | A slider is dragged to the end to sign each page. It cannot be triggered by a stray click. | 200 slides | Touch screens, high-stakes pages |
+| E | **Tick to accept** | Every page has a box "I have read and accept this page". Ticking it signs that page. Works with Tab and Space. | 200 ticks | A familiar consent pattern; keyboard users |
+| F | **Overview grid** | Pages are shown as small cards, many per screen. A click on a card signs that page, and signed cards show the signature. | 200 clicks with very little scrolling | Seeing progress across the whole document |
 | G | **Tap the page** | A click anywhere on a page signs that page. The whole page is the target. | 200 clicks, no aiming | Mouse and touch users scrolling at their own pace |
 | H | **Sign as I read** | Turned on once; each page is signed after it has been in view for a moment while the signer scrolls. Stop at any time. | 1 press, then scrolling | Proof that every page was shown before it was signed |
 

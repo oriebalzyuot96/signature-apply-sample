@@ -12,14 +12,7 @@ import {
 import { Lang } from './i18n';
 import { AdoptDialog } from './signing/adopt-dialog';
 import { SignatureView } from './signing/signature-view';
-import {
-  OffIdea,
-  PAGE_COUNT,
-  SigningStore,
-  Theme,
-  Variant,
-  sectionRange,
-} from './signing/signing-store';
+import { OffIdea, PAGE_COUNT, SigningStore, Theme, Variant } from './signing/signing-store';
 
 interface PageView {
   n: number;
@@ -67,8 +60,8 @@ export class App {
     { id: 'page', title: 'ideaPage', note: 'ideaPageNote' },
     { id: 'auto', title: 'ideaAuto', note: 'ideaAutoNote' },
     { id: 'pick', title: 'ideaPick', note: 'ideaPickNote' },
-    { id: 'section', title: 'ideaSection', note: 'ideaSectionNote' },
-    { id: 'slide', title: 'ideaSlide', note: 'ideaSlideNote' },
+    { id: 'check', title: 'ideaCheck', note: 'ideaCheckNote' },
+    { id: 'grid', title: 'ideaGrid', note: 'ideaGridNote' },
     { id: 'tap', title: 'ideaTap', note: 'ideaTapNote' },
     { id: 'read', title: 'ideaRead', note: 'ideaReadNote' },
   ];
@@ -195,10 +188,7 @@ export class App {
   protected dockAction(): string {
     const f = this.store.current();
     if (this.store.currentReady() || !f) {
-      const idea = this.store.offIdea();
-      return this.store.t(
-        idea === 'page' ? 'signThisPage' : idea === 'section' ? 'signThisSection' : 'signAndNext',
-      );
+      return this.store.t(this.store.offIdea() === 'page' ? 'signThisPage' : 'signAndNext');
     }
     return this.store.t(f.kind === 'signature' ? 'createSignature' : 'createInitials');
   }
@@ -464,7 +454,7 @@ export class App {
   // ---- idea "tap": a click anywhere on the page signs it -----------------------------
 
   protected pageClick(event: MouseEvent, page: number): void {
-    if (!this.store.guided() || this.store.offIdea() !== 'tap') {
+    if (!this.store.guided() || !['tap', 'grid'].includes(this.store.offIdea())) {
       return;
     }
     // Fields and handles keep their own behaviour.
@@ -474,30 +464,24 @@ export class App {
     this.store.signPages(new Set([page]));
   }
 
-  // ---- idea "slide": drag the slider to the end to sign the page ----------------------
+  // ---- idea "check": a tick box on each page signs it --------------------------------
 
-  protected slideInput(input: HTMLInputElement): void {
-    if (Number(input.value) >= 100) {
-      this.store.signCurrent();
-      input.value = '0';
+  protected acceptPage(event: Event, page: number): void {
+    const input = event.target as HTMLInputElement;
+    if (!this.store.signPages(new Set([page]))) {
+      // The dialog had to open first; the box is ticked once the page is really signed.
+      input.checked = false;
     }
   }
 
-  protected slideRelease(input: HTMLInputElement): void {
-    input.value = '0';
+  /** Ideas with no dock button: the signer acts on the pages themselves. */
+  protected passiveIdea(): boolean {
+    return ['tap', 'check', 'grid'].includes(this.store.offIdea());
   }
 
-  protected sectionDockLabel(): string {
-    const f = this.store.current();
-    if (!f) {
-      return '';
-    }
-    const [from, to] = sectionRange(f.page);
-    let n = 0;
-    for (let page = from; page <= to; page++) {
-      n += this.store.leftByPage().get(page) ?? 0;
-    }
-    return this.store.t('dockNextSection', { from, to, n });
+  /** Idea "grid": the document is shown as small cards, many per screen. */
+  protected gridMode(): boolean {
+    return this.store.enhanced() && !this.store.forceApply() && this.store.offIdea() === 'grid';
   }
 
   protected stopAuto(): void {

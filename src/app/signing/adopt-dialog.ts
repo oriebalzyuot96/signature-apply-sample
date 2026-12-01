@@ -8,11 +8,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { SignatureValue, initialsFrom } from './apply-logic';
+import { SignatureValue, initialsFrom, parsePageRanges } from './apply-logic';
 import { SignatureView } from './signature-view';
-import { SigningStore } from './signing-store';
+import { PAGE_COUNT, SigningStore, Spread } from './signing-store';
 
-type Tab = 'saved' | 'draw' | 'type' | 'upload';
+type Tab = 'current' | 'saved' | 'draw' | 'type' | 'upload';
 
 const MAX_UPLOAD_BYTES = 1024 * 1024;
 
@@ -37,6 +37,11 @@ export class AdoptDialog {
   protected readonly hasInk = signal(false);
   protected readonly alsoInitials = signal(true);
   protected readonly keepOnFile = signal(false);
+  /** Force apply off: the reach the signer picks for this signature. */
+  protected readonly spreadMode = signal<Spread['mode']>('field');
+  protected readonly pagesText = signal('');
+  protected readonly withInitials = signal(true);
+  protected readonly pageCount = PAGE_COUNT;
 
   private drawing = false;
 
@@ -47,12 +52,80 @@ export class AdoptDialog {
     this.store.enhanced() ? (this.store.saved()?.[this.kind()] ?? null) : null,
   );
 
-  protected readonly tabs = computed<Tab[]>(() =>
-    this.savedValue() ? ['saved', 'draw', 'type', 'upload'] : ['draw', 'type', 'upload'],
+  /** The signature in use, offered when the dialog only extends its reach. */
+  protected readonly currentValue = computed<SignatureValue | null>(() =>
+    this.state()?.preset === 'current' ? this.store.adopted()[this.kind()] : null,
   );
+
+  protected readonly tabs = computed<Tab[]>(() => {
+    const list: Tab[] = ['draw', 'type', 'upload'];
+    if (this.savedValue()) list.unshift('saved');
+    if (this.currentValue()) list.unshift('current');
+    return list;
+  });
+
+  /** The reach chooser is the enhanced answer to force apply off. */
+  protected readonly showChooser = computed(() => {
+    const s = this.state();
+    return !!s && this.store.enhanced() && !this.store.forceApply() && s.scope === 'default';
+  });
+
+  protected readonly modes = computed<Spread['mode'][]>(() => {
+    const s = this.state();
+    if (!s) return [];
+    if (s.preset === 'current') return ['all', 'pages'];
+    return s.editing ? ['signed', 'all', 'pages', 'field'] : ['field', 'all', 'pages'];
+  });
+
+  protected readonly pageSelection = computed(() => parsePageRanges(this.pagesText(), PAGE_COUNT));
+
+  protected readonly spread = computed<Spread | undefined>(() =>
+    this.showChooser() ? { mode: this.spreadMode(), pages: this.pageSelection().pages } : undefined,
+  );
+
+  /** Pages mode needs a readable page list before the signer can confirm. */
+  protected readonly spreadReady = computed(
+    () => this.spread()?.mode !== 'pages' || this.pageSelection().valid,
+  );
+
+  /** The dialog can also carry the initials in use to the same pages. */
+  protected readonly canAddInitials = computed(() => {
+    const s = this.state();
+    return (
+      !!s &&
+      s.preset === 'current' &&
+      s.kind === 'signature' &&
+      !!this.store.adopted().initial &&
+      this.store.initialCount() > 0
+    );
+  });
+
+  protected modeLabel(mode: Spread['mode']): string {
+    const s = this.state();
+    if (!s) return '';
+    const count = this.store.dialogScopeCount(s, { mode, pages: this.pageSelection().pages });
+    switch (mode) {
+      case 'all':
+        return this.store.t('modeAll', { n: count });
+      case 'signed':
+        return this.store.t('modeSigned', { n: count });
+      case 'pages':
+        return this.store.t('modePages');
+      default:
+        return this.store.t(!s.fieldId ? 'modeFuture' : s.editing ? 'modeFieldEdit' : 'modeField');
+    }
+  }
+
+  protected fromHere(): void {
+    const id = this.state()?.fieldId;
+    const page = id ? (this.store.field(id)?.page ?? 1) : 1;
+    this.pagesText.set(`${page}-${PAGE_COUNT}`);
+  }
 
   protected readonly value = computed<SignatureValue | null>(() => {
     switch (this.tab()) {
+      case 'current':
+        return this.currentValue();
       case 'saved':
         return this.savedValue();
       case 'type': {
@@ -71,7 +144,7 @@ export class AdoptDialog {
 
   protected readonly scopeCount = computed(() => {
     const s = this.state();
-    return s ? this.store.dialogScopeCount(s) : 0;
+    return s ? this.store.dialogScopeCount(s, this.spread()) : 0;
   });
 
   /** Sentence that states, before confirming, how far the signature will spread. */
@@ -86,6 +159,10 @@ export class AdoptDialog {
     }
     if (n === 0) {
       return this.store.t('scopeAdoptOnly');
+    }
+    const mode = this.spread()?.mode;
+    if (mode === 'pages' || mode === 'signed') {
+      return this.store.t('scopeSome', { n });
     }
     if (n > 1) {
       return this.store.t(s.kind === 'signature' ? 'scopeAllSignature' : 'scopeAllInitial', { n });
@@ -102,6 +179,10 @@ export class AdoptDialog {
       return this.store.t('adopt');
     }
     const n = this.scopeCount();
+    const mode = this.spread()?.mode;
+    if (n > 1 && (mode === 'pages' || mode === 'signed')) {
+      return this.store.t('adoptSome', { n });
+    }
     return n > 1
       ? this.store.t('adoptN', { n })
       : n === 1
@@ -147,12 +228,21 @@ export class AdoptDialog {
     this.hasInk.set(false);
     this.alsoInitials.set(true);
     this.keepOnFile.set(false);
+    this.spreadMode.set(this.modes()[0] ?? 'field');
+    this.pagesText.set('');
+    this.withInitials.set(true);
     this.tab.set(this.tabs()[0]);
     queueMicrotask(() => this.clearPad());
   }
 
   protected tabLabel(tab: Tab): string {
-    const key = { saved: 'tabSaved', draw: 'tabDraw', type: 'tabType', upload: 'tabUpload' }[tab];
+    const key = {
+      current: 'tabCurrent',
+      saved: 'tabSaved',
+      draw: 'tabDraw',
+      type: 'tabType',
+      upload: 'tabUpload',
+    }[tab];
     return this.store.t(key);
   }
 
@@ -273,6 +363,8 @@ export class AdoptDialog {
       alsoInitials:
         initials && this.alsoInitials() ? { method: 'type', text: initials } : undefined,
       keepOnFile: this.keepOnFile(),
+      spread: this.spread(),
+      withInitials: this.canAddInitials() && this.withInitials(),
     });
   }
 

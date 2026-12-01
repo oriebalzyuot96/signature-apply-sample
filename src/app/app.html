@@ -179,6 +179,16 @@
     }
   </div>
   <div class="bar__actions">
+    @if (
+      store.enhanced() && !store.forceApply() && !store.finished() && store.adopted().signature
+    ) {
+      <button type="button" class="btn btn--primary" (click)="store.applyToMore()">
+        {{ store.t('applyToPages') }}
+      </button>
+      <button type="button" class="btn" (click)="store.changeSignature(null)">
+        {{ store.t('changeMySignature') }}
+      </button>
+    }
     <form class="jump" (submit)="goToPage($event, pageInput)">
       <label class="jump__label" for="page-input">{{ store.t('goToPage') }}</label>
       <input
@@ -416,9 +426,19 @@
         <app-signature-view [value]="f.value" />
       </div>
       <div class="menu">
-        <button type="button" class="btn menu__item" (click)="store.changeHereOnly(f.id)">
-          {{ store.t('actChangeHere') }}
-        </button>
+        @if (!store.forceApply()) {
+          <button
+            type="button"
+            class="btn btn--primary menu__item"
+            (click)="store.changeSignature(f.id)"
+          >
+            {{ store.t('actChangeSignature') }}
+          </button>
+        } @else {
+          <button type="button" class="btn menu__item" (click)="store.changeHereOnly(f.id)">
+            {{ store.t('actChangeHere') }}
+          </button>
+        }
         @if (store.forceApply()) {
           <button type="button" class="btn menu__item" (click)="store.changeAll(f.id)">
             {{ store.t('actChangeAll', { n: changeAllCount(f.id) }) }}

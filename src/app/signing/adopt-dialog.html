@@ -34,6 +34,11 @@
         [attr.aria-labelledby]="'tab-' + tab()"
       >
         @switch (tab()) {
+          @case ('current') {
+            <div class="paper-box">
+              <app-signature-view [value]="currentValue()" [alt]="tabLabel('current')" />
+            </div>
+          }
           @case ('saved') {
             <div class="paper-box">
               <app-signature-view [value]="savedValue()" [alt]="tabLabel('saved')" />
@@ -118,9 +123,70 @@
         </div>
       </div>
 
+      @if (showChooser()) {
+        <fieldset class="reach">
+          <legend class="reach__legend">{{ store.t('reachTitle') }}</legend>
+          @for (mode of modes(); track mode) {
+            <label class="reach__option" [class.reach__option--on]="spreadMode() === mode">
+              <input
+                type="radio"
+                name="reach"
+                [checked]="spreadMode() === mode"
+                (change)="spreadMode.set(mode)"
+              />
+              <span>{{ modeLabel(mode) }}</span>
+            </label>
+          }
+          @if (spreadMode() === 'pages') {
+            <div class="reach__pages">
+              <label class="field-label" for="pages-input">{{ store.t('pagesLabel') }}</label>
+              <div class="reach__row">
+                <input
+                  id="pages-input"
+                  class="text-input reach__input"
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  autocomplete="off"
+                  placeholder="1-20, 35, 40-60"
+                  aria-describedby="pages-help"
+                  [value]="pagesText()"
+                  (input)="pagesText.set($any($event.target).value)"
+                />
+                @if (s.fieldId) {
+                  <button type="button" class="btn" (click)="fromHere()">
+                    {{ store.t('pagesFromHere') }}
+                  </button>
+                }
+              </div>
+              <p
+                id="pages-help"
+                class="hint"
+                [class.error]="pagesText().trim() !== '' && !pageSelection().valid"
+              >
+                {{
+                  pageSelection().valid
+                    ? store.t('pagesCount', { n: pageSelection().pages.size })
+                    : store.t('pagesHelp', { n: pageCount })
+                }}
+              </p>
+            </div>
+          }
+        </fieldset>
+        @if (canAddInitials()) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="withInitials()"
+              (change)="withInitials.set($any($event.target).checked)"
+            />
+            <span>{{ store.t('withInitials') }}</span>
+          </label>
+        }
+      }
       @if (store.enhanced()) {
         <p class="scope" role="status">{{ scopeText() }}</p>
-        @if (tab() !== 'saved' && s.scope !== 'override') {
+        @if (tab() !== 'saved' && tab() !== 'current' && s.scope !== 'override') {
           <label class="check">
             <input
               type="checkbox"
@@ -134,7 +200,7 @@
 
       <div class="dialog__actions">
         <button type="button" class="btn" (click)="cancel()">{{ store.t('cancel') }}</button>
-        <button type="submit" class="btn btn--primary" [disabled]="!value()">
+        <button type="submit" class="btn btn--primary" [disabled]="!value() || !spreadReady()">
           {{ confirmLabel() }}
         </button>
       </div>

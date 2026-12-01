@@ -39,9 +39,26 @@ force apply on, one adoption fills all 200 fields of that type and the cycle mov
 the first field of the other type. Zoho documents "automatic field navigation" as a sender
 setting, so this option is available in both experiences.
 
-### Force apply off on 200 pages: eight ideas
+### Force apply off: the signer chooses the reach
 
-With force apply off there is no "apply to all" anywhere (it would cancel the setting). The
+Force apply off means the sender does not force one signature onto every field. It does not
+have to mean 400 clicks. In the Enhanced experience the signer decides, in the signature
+dialog, how far the signature goes:
+
+| "Apply to" | What it does |
+|---|---|
+| **This field only** | Signs the clicked field. The signer continues one by one (the fixed **Sign and next** button, press or hold). |
+| **All pages** | Signs every field of that type in one step. The dialog states the number first. |
+| **Specific pages** | The signer types pages or ranges, for example `1-20, 35, 40-60` (Arabic digits work), or presses "From this page to the end". Only those pages are signed. |
+| **Everywhere it is already placed** | Offered when changing a signature: every field that already carries it gets the new one, and empty fields stay empty. This is how a signature is edited without visiting 200 fields. |
+
+Two buttons in the top bar make the same choices available at any time: **Apply to pages**
+(spread the signature in use to all or to chosen pages, optionally with the initials) and
+**Change signature**. Every action can be undone.
+
+### Force apply off on 200 pages: eight ways to go one by one
+
+When the signer keeps "This field only", going one by one still has to be fast. The
 Enhanced experience offers eight ideas instead, selectable under "Idea for force apply off".
 They work the same whether the signer has a saved signature or creates one first; a missing
 signature or initials always opens the dialog before anything is signed.

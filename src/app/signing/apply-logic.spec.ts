@@ -3,14 +3,17 @@ import {
   SignatureValue,
   applyAdopted,
   applyToKind,
+  applyToPages,
   clampSize,
   clearField,
   fillPages,
   initialsFrom,
   nextEmpty,
   overrideField,
+  parsePageRanges,
   previewScope,
   remaining,
+  replaceFilled,
   spreadSize,
 } from './apply-logic';
 
@@ -119,6 +122,55 @@ describe('apply logic', () => {
       const limits = { minW: 80, maxW: 400, minH: 32, maxH: 160 };
       expect(clampSize(20, 500, limits)).toEqual({ w: 80, h: 160 });
       expect(clampSize(200.4, 60.6, limits)).toEqual({ w: 200, h: 61 });
+    });
+  });
+
+  describe('signer choice when force apply is off', () => {
+    it('applyToPages fills one kind on the chosen pages only', () => {
+      const r = applyToPages(doc(), 'signature', new Set([3]), sig);
+      expect(r.filledIds).toEqual(['s2', 's3']);
+      expect(remaining(r.fields, 'initial')).toBe(3);
+      expect(r.fields.find((f) => f.id === 's1')?.value).toBeNull();
+    });
+
+    it('replaceFilled changes the signature where it is already placed, not empty fields', () => {
+      let fields = applyAdopted(doc(), 's1', sig, { forceApply: false }).fields;
+      fields = applyAdopted(fields, 's2', sig, { forceApply: false }).fields;
+      const r = replaceFilled(fields, 'signature', other);
+      expect(r.filledIds).toEqual(['s1', 's2']);
+      expect(r.fields.find((f) => f.id === 's3')?.value).toBeNull();
+    });
+
+    it('replaceFilled keeps a per-field override but always changes the clicked field', () => {
+      let fields = applyToKind(doc(), 'signature', sig).fields;
+      fields = overrideField(fields, 's3', other).fields;
+      const edited: SignatureValue = { method: 'type', text: 'New' };
+      expect(replaceFilled(fields, 'signature', edited, true).filledIds).toEqual(['s1', 's2']);
+      expect(replaceFilled(fields, 'signature', edited, true, 's3').filledIds).toEqual([
+        's1',
+        's2',
+        's3',
+      ]);
+    });
+
+    it('parsePageRanges reads lists and ranges', () => {
+      const r = parsePageRanges('1-3, 7 10-11', 200);
+      expect(r.valid).toBe(true);
+      expect([...r.pages]).toEqual([1, 2, 3, 7, 10, 11]);
+    });
+
+    it('parsePageRanges accepts Arabic digits, the Arabic comma and "to"', () => {
+      const r = parsePageRanges('\u0661-\u0663\u060c 5 to 6', 200);
+      expect(r.valid).toBe(true);
+      expect([...r.pages]).toEqual([1, 2, 3, 5, 6]);
+    });
+
+    it('parsePageRanges rejects empty, malformed and out-of-range input', () => {
+      expect(parsePageRanges('', 200).valid).toBe(false);
+      expect(parsePageRanges('abc', 200).valid).toBe(false);
+      expect(parsePageRanges('0-5', 200).valid).toBe(false);
+      expect(parsePageRanges('190-201', 200).valid).toBe(false);
+      expect(parsePageRanges('9-4', 200).valid).toBe(false);
     });
   });
 

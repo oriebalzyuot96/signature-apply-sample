@@ -123,6 +123,88 @@ export function fillPages(
   return { fields: next, filledIds };
 }
 
+/**
+ * Place `value` on every field of `kind` that sits on the given pages, replacing what is
+ * there. This is the signer's "apply to specific pages" choice when force apply is off.
+ */
+export function applyToPages(
+  fields: readonly SignField[],
+  kind: FieldKind,
+  pages: ReadonlySet<number>,
+  value: SignatureValue,
+): ApplyResult {
+  const filledIds: string[] = [];
+  const next = fields.map((f) => {
+    if (f.kind !== kind || !pages.has(f.page)) {
+      return f;
+    }
+    filledIds.push(f.id);
+    return { ...f, value, override: false };
+  });
+  return { fields: next, filledIds };
+}
+
+/**
+ * Change the signature where it is already placed: every filled field of `kind` gets the
+ * new value, empty fields stay empty. This is "edit my signature without visiting 200
+ * fields". Fields the signer overrode one by one are kept when `respectOverrides` is set.
+ */
+export function replaceFilled(
+  fields: readonly SignField[],
+  kind: FieldKind,
+  value: SignatureValue,
+  respectOverrides = false,
+  alwaysId?: string,
+): ApplyResult {
+  const filledIds: string[] = [];
+  const next = fields.map((f) => {
+    const isTarget = f.id === alwaysId;
+    if (f.kind !== kind || (!isTarget && (!f.value || (respectOverrides && f.override)))) {
+      return f;
+    }
+    filledIds.push(f.id);
+    return { ...f, value, override: false };
+  });
+  return { fields: next, filledIds };
+}
+
+export interface PageSelection {
+  pages: Set<number>;
+  /** False when the text is empty, malformed, or names a page outside the document. */
+  valid: boolean;
+}
+
+/**
+ * Read a page list typed by the signer: "1-20, 35, 40-60". Accepts Arabic-Indic digits,
+ * the Arabic comma, spaces, and "-" or "to" / "إلى" for ranges.
+ */
+export function parsePageRanges(text: string, pageCount: number): PageSelection {
+  const pages = new Set<number>();
+  const ascii = text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\s*(?:[-\u2013\u2014]|\bto\b|\u0625\u0644\u0649)\s*/gi, '-');
+  const tokens = ascii.split(/[\s,;\u060c]+/).filter(Boolean);
+  if (tokens.length === 0) {
+    return { pages, valid: false };
+  }
+  for (const token of tokens) {
+    const match = /^(\d+)(?:-(\d+))?$/.exec(token);
+    if (!match) {
+      return { pages: new Set(), valid: false };
+    }
+    const from = Number(match[1]);
+    const to = match[2] ? Number(match[2]) : from;
+    if (from < 1 || to > pageCount || from > to) {
+      return { pages: new Set(), valid: false };
+    }
+    for (let n = from; n <= to; n++) {
+      pages.add(n);
+    }
+  }
+  return { pages, valid: true };
+}
+
 /** "Use a different signature for this field only": never spreads, whatever the mode. */
 export function overrideField(
   fields: readonly SignField[],

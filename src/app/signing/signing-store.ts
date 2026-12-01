@@ -13,6 +13,8 @@ import {
   SignatureValue,
   applyAdopted,
   applyToKind,
+  applyToPages,
+  replaceFilled,
   clearField,
   countOfKind,
   fillPages,
@@ -48,7 +50,23 @@ export type DialogScope =
   /** Every field of the kind, whatever the setting (enhanced "change all"). */
   | 'all';
 
+/**
+ * Force apply off, enhanced: how far the signer chose to spread the signature.
+ * - field : this field only (the signer goes on one by one)
+ * - signed: every field where the signature is already placed (edit once, not 200 times)
+ * - all   : every page
+ * - pages : the pages the signer named
+ */
+export interface Spread {
+  mode: 'field' | 'signed' | 'all' | 'pages';
+  pages?: ReadonlySet<number>;
+}
+
 export interface DialogState {
+  /** The field already had a signature: the dialog is changing it. */
+  editing?: boolean;
+  /** Open on the signature in use, to apply it to more pages without redrawing. */
+  preset?: 'current';
   /** Field the signer stood on; null when opened from the saved-signature banner. */
   fieldId: string | null;
   kind: FieldKind;
@@ -302,23 +320,34 @@ export class SigningStore {
   }
 
   /** How many fields the open dialog will fill once confirmed. */
-  dialogScopeCount(state: DialogState): number {
-    const fields = this.fields();
+  dialogScopeCount(state: DialogState, spread?: Spread): number {
     if (state.scope === 'override') {
       return 1;
     }
-    const all = state.scope === 'all' || this.forceApply();
-    if (!all) {
-      return state.fieldId ? 1 : 0;
+    const ofKind = this.fields().filter((f) => f.kind === state.kind);
+    const kept = (f: SignField) => f.id !== state.fieldId && this.enhanced() && f.override;
+    const mode = state.scope === 'all' || this.forceApply() ? 'all' : (spread?.mode ?? 'field');
+    switch (mode) {
+      case 'all':
+        return ofKind.filter((f) => !kept(f)).length;
+      case 'signed':
+        return ofKind.filter((f) => f.id === state.fieldId || (!!f.value && !kept(f))).length;
+      case 'pages':
+        return ofKind.filter((f) => !!spread?.pages?.has(f.page)).length;
+      default:
+        return state.fieldId ? 1 : 0;
     }
-    return fields.filter(
-      (f) => f.kind === state.kind && (f.id === state.fieldId || !(this.enhanced() && f.override)),
-    ).length;
   }
 
   confirmAdopt(
     value: SignatureValue,
-    extras: { alsoInitials?: SignatureValue; keepOnFile?: boolean } = {},
+    extras: {
+      alsoInitials?: SignatureValue;
+      keepOnFile?: boolean;
+      spread?: Spread;
+      /** Apply the initials already in use with the same spread (apply-to-pages dialog). */
+      withInitials?: boolean;
+    } = {},
   ): void {
     const state = this.dialog();
     if (!state) {
@@ -328,38 +357,54 @@ export class SigningStore {
     this.dialog.set(null);
     this.bannerDone.set(true);
 
+    const spread: Spread =
+      state.scope === 'all' || this.forceApply()
+        ? { mode: 'all' }
+        : (extras.spread ?? { mode: 'field' });
+    const keepOverrides = this.enhanced();
+
+    /** Spread a value of one kind the way the signer chose. */
+    const place = (fields: SignField[], kind: FieldKind, v: SignatureValue): ApplyResult => {
+      const target = kind === state.kind ? state.fieldId : null;
+      switch (spread.mode) {
+        case 'all':
+          return target
+            ? applyAdopted(fields, target, v, { forceApply: true, respectOverrides: keepOverrides })
+            : applyToKind(fields, kind, v, keepOverrides);
+        case 'signed':
+          return replaceFilled(fields, kind, v, keepOverrides, target ?? undefined);
+        case 'pages':
+          return applyToPages(fields, kind, spread.pages ?? new Set(), v);
+        default:
+          return target
+            ? applyAdopted(fields, target, v, { forceApply: false })
+            : { fields, filledIds: [] };
+      }
+    };
+
     let result: ApplyResult;
-    if (state.scope === 'override' && state.fieldId) {
+    const hereOnly =
+      state.scope === 'override' || (spread.mode === 'field' && !!state.editing && !!state.fieldId);
+    if (hereOnly && state.fieldId) {
+      // A different signature for this field only; the one in use stays in use.
       result = overrideField(this.fields(), state.fieldId, value);
     } else {
       this.setAdopted(state.kind, value);
-      const all = state.scope === 'all' || this.forceApply();
-      if (state.fieldId) {
-        result = applyAdopted(this.fields(), state.fieldId, value, {
-          forceApply: all,
-          respectOverrides: this.enhanced(),
-        });
-      } else if (all) {
-        result = applyToKind(this.fields(), state.kind, value, this.enhanced());
-      } else {
-        result = { fields: this.fields(), filledIds: [] };
-      }
+      result = place(this.fields(), state.kind, value);
     }
 
-    if (extras.alsoInitials && !this.adopted().initial) {
-      this.setAdopted('initial', extras.alsoInitials);
-      if (this.forceApply()) {
-        // One dialog, whole document: the suggested initials fill every initials field too.
-        const initials = applyToKind(
-          result.fields,
-          'initial',
-          extras.alsoInitials,
-          this.enhanced(),
-        );
-        result = {
-          fields: initials.fields,
-          filledIds: [...result.filledIds, ...initials.filledIds],
-        };
+    const initials =
+      extras.alsoInitials && !this.adopted().initial
+        ? extras.alsoInitials
+        : extras.withInitials
+          ? this.adopted().initial
+          : null;
+    if (initials && state.kind === 'signature' && !hereOnly) {
+      this.setAdopted('initial', initials);
+      if (spread.mode !== 'field') {
+        // One dialog, same reach: the initials go where the signature goes.
+        const more = place(result.fields, 'initial', initials);
+        result = { fields: more.fields, filledIds: [...result.filledIds, ...more.filledIds] };
       }
     }
     if (extras.keepOnFile) {
@@ -368,6 +413,12 @@ export class SigningStore {
       this.hasSaved.set(true);
     }
     this.commit(result, false);
+    if (state.editing && this.enhanced() && result.filledIds.length > 0) {
+      this.toast.set({
+        text: this.t('toastChanged', { n: result.filledIds.length }),
+        canUndo: true,
+      });
+    }
   }
 
   /** Enhanced banner: use the signature and initials on file. */
@@ -397,6 +448,21 @@ export class SigningStore {
   }
 
   // ---- per-field actions (enhanced) ---------------------------------------
+
+  /** Force apply off: change the signature from a field, with the reach chosen in the dialog. */
+  changeSignature(id: string | null, kind: FieldKind = 'signature'): void {
+    const f = id ? this.field(id) : undefined;
+    this.actionsFor.set(null);
+    this.dialog.set({ fieldId: id, kind: f?.kind ?? kind, scope: 'default', editing: true });
+  }
+
+  /** Force apply off: apply the signature in use to all pages or to chosen pages. */
+  applyToMore(): void {
+    const kind: FieldKind = this.adopted().signature ? 'signature' : 'initial';
+    if (this.adopted()[kind]) {
+      this.dialog.set({ fieldId: null, kind, scope: 'default', preset: 'current' });
+    }
+  }
 
   changeHereOnly(id: string): void {
     const f = this.field(id);

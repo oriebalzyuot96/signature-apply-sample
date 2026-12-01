@@ -1,9 +1,15 @@
 <a class="skip-link" href="#document">{{ store.t('skipToDocument') }}</a>
 
 <header class="top">
-  <div class="top__titles">
-    <h1 class="top__title">{{ store.t('appTitle') }}</h1>
-    <p class="top__subtitle">{{ store.t('appSubtitle') }}</p>
+  <div class="top__doc">
+    <span class="tile" aria-hidden="true"><span class="icon icon--doc"></span></span>
+    <div class="top__titles">
+      <h1 class="top__title">{{ store.t('fileName') }}</h1>
+      <p class="top__subtitle">
+        <span dir="ltr">#DC-2026-00412</span> · {{ store.t('expires') }}
+        <span class="chip">{{ store.t('sampleChip') }}</span>
+      </p>
+    </div>
   </div>
   <div class="top__prefs">
     <div class="segmented" role="group" [attr.aria-label]="store.t('language')">
@@ -351,14 +357,18 @@
       >
         @if (f.value) {
           <app-signature-view [value]="f.value" />
+          <span class="sign-field__done" aria-hidden="true"
+            ><span class="icon icon--check"></span
+          ></span>
           @if (f.override) {
             <span class="sign-field__badge">{{ store.t('overrideBadge') }}</span>
           }
         } @else {
           <span class="icon icon--pen" aria-hidden="true"></span>
           <span class="sign-field__prompt">
-            {{ store.t(f.kind === 'signature' ? 'clickToSign' : 'fieldInitial') }}
+            {{ store.t(f.kind === 'signature' ? 'clickToSign' : 'initialHere') }}
           </span>
+          <span class="sign-field__state" aria-hidden="true">{{ store.t('stateRequired') }}</span>
         }
       </button>
       @if (store.movable() && !store.finished()) {

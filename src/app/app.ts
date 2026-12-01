@@ -23,6 +23,8 @@ interface PageView {
 }
 
 const CLAUSE_POOL = 6;
+/** Pause before the next field's dialog opens by itself (current UAT behaviour). */
+const UAT_CHAIN_MS = 350;
 /** Press-and-hold: wait this long, then sign one field per step. */
 const HOLD_DELAY_MS = 450;
 const HOLD_STEP_MS = 140;
@@ -149,6 +151,19 @@ export class App {
           const moved = filled && this.store.autoAdvance() && this.store.focusNext(id);
           if (!moved) {
             this.focusField(id, 'nearest');
+          }
+          // Current UAT behaviour with force apply off: after a field is saved, the
+          // dialog of the next empty field opens by itself, one field after another.
+          if (
+            filled &&
+            !this.store.enhanced() &&
+            !this.store.forceApply() &&
+            this.store.autoAdvance()
+          ) {
+            const nextId = this.store.nextEmptyId(id);
+            if (nextId) {
+              setTimeout(() => this.store.activate(nextId), UAT_CHAIN_MS);
+            }
           }
         });
       }

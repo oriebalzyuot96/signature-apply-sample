@@ -9,7 +9,7 @@ import { SignatureValue } from './apply-logic';
       @if (v.image) {
         <img class="sig-image" [src]="v.image" [alt]="alt()" />
       } @else if (v.text) {
-        <span class="sig-text" dir="auto">{{ v.text }}</span>
+        <span class="sig-text" [class]="'ink--' + (v.ink ?? 'black')" dir="auto">{{ v.text }}</span>
       }
     }
   `,

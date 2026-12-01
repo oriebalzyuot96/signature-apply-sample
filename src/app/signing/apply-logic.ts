@@ -5,6 +5,10 @@
 
 export type FieldKind = 'signature' | 'initial';
 
+/** Ink colours offered in the signature dialog, in display order. */
+export const INKS = ['black', 'blue', 'navy', 'green', 'purple', 'red'] as const;
+export type InkName = (typeof INKS)[number];
+
 /** What the signer adopted: an image (drawn / uploaded) or styled text (typed). */
 export interface SignatureValue {
   method: 'draw' | 'type' | 'upload';
@@ -12,6 +16,8 @@ export interface SignatureValue {
   image?: string;
   /** Text for typed signatures. */
   text?: string;
+  /** Ink colour of a typed signature (drawn and uploaded images carry their own). */
+  ink?: InkName;
 }
 
 export interface SignField {

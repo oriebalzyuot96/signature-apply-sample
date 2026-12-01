@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { SignatureValue, initialsFrom, parsePageRanges } from './apply-logic';
+import { INKS, InkName, SignatureValue, initialsFrom, parsePageRanges } from './apply-logic';
 import { SignatureView } from './signature-view';
 import { PAGE_COUNT, SigningStore, Spread } from './signing-store';
 
@@ -42,6 +42,8 @@ export class AdoptDialog {
   protected readonly pagesText = signal('');
   protected readonly withInitials = signal(true);
   protected readonly pageCount = PAGE_COUNT;
+  protected readonly inks = INKS;
+  protected readonly ink = signal<InkName>('black');
 
   private drawing = false;
 
@@ -54,11 +56,14 @@ export class AdoptDialog {
 
   /** The signature in use, offered when the dialog only extends its reach. */
   protected readonly currentValue = computed<SignatureValue | null>(() =>
-    this.state()?.preset === 'current' ? this.store.adopted()[this.kind()] : null,
+    this.state()?.preset === 'current'
+      ? (this.store.adopted()[this.kind()] ??
+        (this.store.enhanced() ? null : (this.store.saved()?.[this.kind()] ?? null)))
+      : null,
   );
 
   protected readonly tabs = computed<Tab[]>(() => {
-    const list: Tab[] = ['draw', 'type', 'upload'];
+    const list: Tab[] = ['type', 'draw', 'upload'];
     if (this.savedValue()) list.unshift('saved');
     if (this.currentValue()) list.unshift('current');
     return list;
@@ -130,7 +135,7 @@ export class AdoptDialog {
         return this.savedValue();
       case 'type': {
         const text = this.typed().trim();
-        return text ? { method: 'type', text } : null;
+        return text ? { method: 'type', text, ink: this.ink() } : null;
       }
       case 'upload': {
         const image = this.uploaded();
@@ -157,6 +162,9 @@ export class AdoptDialog {
     if (s.scope === 'override') {
       return this.store.t('scopeOverride');
     }
+    if (!this.store.enhanced() && n <= 1) {
+      return this.store.t(s.kind === 'signature' ? 'scopeOneUat' : 'scopeOneUatInitial');
+    }
     if (n === 0) {
       return this.store.t('scopeAdoptOnly');
     }
@@ -176,7 +184,7 @@ export class AdoptDialog {
 
   protected readonly confirmLabel = computed(() => {
     if (!this.store.enhanced()) {
-      return this.store.t('adopt');
+      return this.store.t(this.kind() === 'signature' ? 'fillSignature' : 'fillInitial');
     }
     const n = this.scopeCount();
     const mode = this.spread()?.mode;
@@ -229,6 +237,7 @@ export class AdoptDialog {
     this.alsoInitials.set(true);
     this.keepOnFile.set(false);
     this.spreadMode.set(this.modes()[0] ?? 'field');
+    this.ink.set('black');
     this.pagesText.set('');
     this.withInitials.set(true);
     this.tab.set(this.tabs()[0]);

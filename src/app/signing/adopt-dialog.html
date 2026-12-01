@@ -1,9 +1,15 @@
 <dialog #dialog class="dialog" aria-labelledby="adopt-title" (close)="onClose()">
   @if (state(); as s) {
     <form class="dialog__body" (submit)="confirm($event)">
-      <h2 id="adopt-title" class="dialog__title">
-        {{ store.t(s.kind === 'signature' ? 'adoptTitleSignature' : 'adoptTitleInitial') }}
-      </h2>
+      <header class="dialog__head">
+        <span class="tile" aria-hidden="true"><span class="icon icon--pen"></span></span>
+        <div class="dialog__headtext">
+          <h2 id="adopt-title" class="dialog__title">
+            {{ store.t(s.kind === 'signature' ? 'adoptTitleSignature' : 'adoptTitleInitial') }}
+          </h2>
+          <p class="dialog__sub">{{ store.signerName() }}</p>
+        </div>
+      </header>
 
       <div
         class="tabs"
@@ -29,6 +35,7 @@
 
       <div
         class="panel"
+        [class]="'ink--' + ink()"
         role="tabpanel"
         [id]="'panel-' + tab()"
         [attr.aria-labelledby]="'tab-' + tab()"
@@ -123,6 +130,24 @@
         </div>
       </div>
 
+      @if (tab() === 'type' || tab() === 'draw') {
+        <div class="inks" role="radiogroup" [attr.aria-label]="store.t('inkColour')">
+          <span class="inks__label" aria-hidden="true">{{ store.t('inkColour') }}</span>
+          @for (name of inks; track name) {
+            <button
+              type="button"
+              role="radio"
+              class="inks__swatch"
+              [class]="'inks__swatch--' + name"
+              [class.inks__swatch--on]="ink() === name"
+              [attr.aria-checked]="ink() === name"
+              [attr.aria-label]="store.t('ink_' + name)"
+              [attr.title]="store.t('ink_' + name)"
+              (click)="ink.set(name)"
+            ></button>
+          }
+        </div>
+      }
       @if (showChooser()) {
         <fieldset class="reach">
           <legend class="reach__legend">{{ store.t('reachTitle') }}</legend>
@@ -184,7 +209,7 @@
           </label>
         }
       }
-      @if (store.enhanced()) {
+      @if (true) {
         <p class="scope" role="status">{{ scopeText() }}</p>
         @if (tab() !== 'saved' && tab() !== 'current' && s.scope !== 'override') {
           <label class="check">
@@ -199,7 +224,9 @@
       }
 
       <div class="dialog__actions">
-        <button type="button" class="btn" (click)="cancel()">{{ store.t('cancel') }}</button>
+        <button type="button" class="btn btn--ghost" (click)="cancel()">
+          {{ store.t('cancel') }}
+        </button>
         <button type="submit" class="btn btn--primary" [disabled]="!value() || !spreadReady()">
           {{ confirmLabel() }}
         </button>

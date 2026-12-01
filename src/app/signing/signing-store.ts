@@ -282,6 +282,18 @@ export class SigningStore {
     if (!f || this.finished()) {
       return;
     }
+    if (!this.enhanced()) {
+      // Current UAT behaviour: the signature dialog opens for every field, with the
+      // saved signature shown first. Nothing is placed without confirming in the dialog.
+      this.dialog.set({
+        fieldId: id,
+        kind: f.kind,
+        scope: 'default',
+        editing: !!f.value,
+        preset: 'current',
+      });
+      return;
+    }
     if (f.value) {
       if (this.enhanced()) {
         this.actionsFor.set(id);
@@ -384,7 +396,8 @@ export class SigningStore {
 
     let result: ApplyResult;
     const hereOnly =
-      state.scope === 'override' || (spread.mode === 'field' && !!state.editing && !!state.fieldId);
+      state.scope === 'override' ||
+      (this.enhanced() && spread.mode === 'field' && !!state.editing && !!state.fieldId);
     if (hereOnly && state.fieldId) {
       // A different signature for this field only; the one in use stays in use.
       result = overrideField(this.fields(), state.fieldId, value);
@@ -704,6 +717,11 @@ export class SigningStore {
       this.scrollRequest.set({ id: next.id });
     }
     return !!next;
+  }
+
+  /** Id of the next empty field after `fromId`, if any. */
+  nextEmptyId(fromId?: string): string | null {
+    return nextEmpty(this.fields(), fromId)?.id ?? null;
   }
 
   /** Move focus to the next empty field. Returns false when nothing is left. */

@@ -23,14 +23,14 @@ The sample shows this explanation under the case buttons, in English and Arabic.
 ## The four cases
 
 Pick a case with the numbered buttons at the top. Each case can be viewed in two experiences:
-**Reference-like** and **Enhanced**.
+**Current (UAT)** and **Proposed**.
 
-| # | Case | Reference-like | Enhanced |
-|---|------|----------------|----------|
-| 1 | Saved signature, force apply **on** | First click on a field places the saved value on every field of that type, silently. | A banner offers the saved signature and initials: "Use for all 400 fields" or "Change it". Clicking a field instead opens the dialog with the saved one preselected and the scope stated. Every fill shows a count and **Undo**. |
-| 2 | Saved signature, force apply **off** | Each click places the saved value on that field only. | Banner: "Use this signature", then each field is one click. Progress shows how many are left per type; "Next empty field" jumps to the next one. |
-| 3 | No signature yet, force apply **on** | First click opens the dialog (draw / type / upload). Confirming fills every field of that type, silently. | The dialog states the scope before confirming ("This will fill all 200 signature fields") and the button reads "Apply to all 200 fields". Undo afterwards. |
-| 4 | No signature yet, force apply **off** | First click opens the dialog and fills that field. Each other field is one click that reuses the adopted value. | Same, with the scope stated ("fills this field only, the other 199 reuse it with one click each"), a live count, and Undo. |
+| # | Case | Current (UAT) | Proposed |
+|---|------|---------------|----------|
+| 1 | Saved signature, force apply **on** | The signature dialog opens on the first field with the saved signature shown and the note "will be added to all N signature fields". Confirming fills them all. | A banner offers the saved signature and initials for all 400 fields in one press, or "Change it". Every fill shows a count and **Undo**. |
+| 2 | Saved signature, force apply **off** | The dialog opens for every field, with the saved signature shown. After each confirm the next field's dialog opens by itself: 400 confirmations. | The signer chooses the reach: this field only, all pages, or specific pages. One by one stays available through **Sign and next**. |
+| 3 | No signature yet, force apply **on** | The dialog opens (type / draw / upload). Confirming fills every field of that type. | The same, with the number on the confirm button, initials suggested from the name, and Undo. |
+| 4 | No signature yet, force apply **off** | The dialog opens on the first field, then again on every following field, one by one. | The dialog opens once. The signer picks the reach there, or continues one by one without the dialog. |
 
 **Guided cycle** (the tick box "After each fill, move to the next empty field", on by default):
 after a fill, focus and scroll move to the next empty field in document order. With force apply
@@ -42,7 +42,7 @@ setting, so this option is available in both experiences.
 ### Force apply off: the signer chooses the reach
 
 Force apply off means the sender does not force one signature onto every field. It does not
-have to mean 400 clicks. In the Enhanced experience the signer decides, in the signature
+have to mean 400 clicks. In the Proposed experience the signer decides, in the signature
 dialog, how far the signature goes:
 
 | "Apply to" | What it does |
@@ -59,7 +59,7 @@ Two buttons in the top bar make the same choices available at any time: **Apply 
 ### Force apply off on 200 pages: eight ways to go one by one
 
 When the signer keeps "This field only", going one by one still has to be fast. The
-Enhanced experience offers eight ideas instead, selectable under "Idea for force apply off".
+Proposed experience offers eight ideas instead, selectable under "Idea for force apply off".
 They work the same whether the signer has a saved signature or creates one first; a missing
 signature or initials always opens the dialog before anything is signed.
 
@@ -87,10 +87,10 @@ its size stays inside fixed limits. A typed signature scales with the field.
 | | Force apply on | Force apply off |
 |---|---|---|
 | **Move** | That field only. Pages have different layouts, so a position is never copied. | That field only. |
-| **Resize, Reference-like** | That field only, no message. | That field only, no message. |
-| **Resize, Enhanced** | That field changes, and the message offers "Use this size for all N" in one press. One Undo reverts both. | That field only, with Undo. |
+| **Resize, Current (UAT)** | That field only, no message. | That field only, no message. |
+| **Resize, Proposed** | That field changes, and the message offers "Use this size for all N" in one press. One Undo reverts both. | That field only, with Undo. |
 
-In Enhanced, a filled field's menu also has "Restore position and size". Zoho documents that
+In Proposed, a filled field's menu also has "Restore position and size". Zoho documents that
 signers "can be given the flexibility of moving or resizing signer fields"
 ([Zoho Writer signer fields](https://help.zoho.com/portal/en/kb/writer/automation-guide/sign-setup/articles/how-do-i-add-a-signer-fields-and-configure-signers));
 how that interacts with several fields is not documented, so the table above is this sample's
@@ -103,7 +103,7 @@ Rules that hold in every case:
 - With force apply off, no field is ever filled without its own click.
 - The signer always sees how many fields are left.
 
-### What Enhanced adds
+### What Proposed adds
 
 - **Scope before commit**: the dialog says how many fields will be filled, and the confirm
   button carries the number.
@@ -157,23 +157,17 @@ These points could not be confirmed either way. They need a test on a real Zoho 
 - Whether a guest signer (no account) has a signature remembered between documents.
 - Whether an "apply to all" action can be undone.
 
-### So what is "Reference-like" in this sample?
+### The two experiences in this sample
 
-It is the documented behaviour plus the smallest set of assumptions needed to make it run:
+- **Current (UAT)** follows how the product's signing screen behaves today: the signature
+  dialog opens for each field, a force-apply field fills every field of its type in one
+  confirm, and without force apply each field is confirmed on its own, with the next field's
+  dialog opening automatically.
+- **Proposed** is this sample's design. Its look (colours, fonts, buttons, field and dialog
+  styling, labels) follows the product's signing screen so the two can be compared fairly.
 
-| Part of Reference-like | Status |
-|------------------------|--------|
-| Wizard with Draw / Type / Upload for a first-time signer | Confirmed |
-| A saved (profile) signature is placed without opening the wizard | Confirmed that the profile is applied; that it happens on the field click is an assumption |
-| Clicking a filled field reopens the wizard to edit | Confirmed in outline (field, then Edit) |
-| The typed name is prefilled with the signer's name | From a Zoho community answer, not a help page |
-| Force apply on: one adoption fills every field of that type. Force apply off: one field per click | **Design choice of this sample.** Force apply is this product's concept; Zoho's pages are silent |
-| "N left" count | **Design choice of this sample** |
-| No scope message, no undo, a change replaces all fields under force apply | **Assumption**, chosen as the plain baseline to compare against |
-
-Everything listed under "What Enhanced adds" is a proposal of this sample, not Zoho behaviour.
-One idea is borrowed with credit: Zoho's single-click autofill of profile fields is the model
-for the "Use for all N fields" banner in case 1.
+The Zoho findings above are background research; nothing in the sample claims to be Zoho's
+behaviour.
 
 ## Open design questions
 
